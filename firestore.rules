@@ -1,0 +1,170 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: ingredients
+// Fields:
+//   - name: string (required)
+//   - unit: string (required)
+//   - currentStock: number (required)
+//   - minStock: number (required)
+//   - unitPrice: number (optional)
+//
+// Collection: products
+// Fields:
+//   - name: string (required)
+//   - description: string (optional)
+//   - recipe: list of maps { ingredientId: string, quantity: number } (required)
+//
+// Collection: production_logs
+// Fields:
+//   - productId: string (required)
+//   - quantity: number (required)
+//   - timestamp: timestamp (required)
+//
+// Collection: orders
+// Fields:
+//   - ingredientId: string (required)
+//   - quantity: number (required)
+//   - status: string (required, enum: ['pending', 'received'])
+//   - timestamp: timestamp (required)
+//
+// Collection: users
+// Fields:
+//   - email: string (required)
+//   - role: string (required, enum: ['admin', 'staff'])
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (request.auth.token.email == "lamak893@gmail.com" ||
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+    }
+
+    function isStaff() {
+      return isAuthenticated() && 
+        (request.auth.token.email == "lamak893@gmail.com" ||
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'staff']);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidIngredient(data) {
+      return data.keys().hasAll(['name', 'unit', 'currentStock', 'minStock']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.unit is string && data.unit.size() > 0 &&
+             data.currentStock is number &&
+             data.minStock is number;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'recipe']) &&
+             data.name is string && data.name.size() > 0 &&
+             data.recipe is list;
+    }
+
+    function isValidProductionLog(data) {
+      return data.keys().hasAll(['productId', 'quantity', 'timestamp']) &&
+             data.productId is string &&
+             data.quantity is number && data.quantity > 0 &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['ingredientId', 'quantity', 'status', 'timestamp']) &&
+             data.ingredientId is string &&
+             data.quantity is number && data.quantity > 0 &&
+             data.status in ['pending', 'received'] &&
+             data.timestamp is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow create: if isAuthenticated() && request.auth.uid == userId && 
+                    (request.resource.data.role == 'staff' || isAdmin());
+      allow update: if isAdmin();
+    }
+
+    match /ingredients/{ingredientId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+      // Staff can update stock during production logs (handled via client logic, but rules must allow)
+      // Actually, better to allow staff to update ingredients if they are logging production
+      allow update: if isStaff(); 
+    }
+
+    match /products/{productId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /production_logs/{logId} {
+      allow read: if isAuthenticated();
+      allow create: if isStaff() && isValidProductionLog(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isStaff() && isValidOrder(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /waste_logs/{wasteId} {
+      allow read: if isAuthenticated();
+      allow create: if isStaff();
+      allow update, delete: if isAdmin();
+    }
+
+    match /temperature_logs/{tempId} {
+      allow read: if isAuthenticated();
+      allow create: if isStaff();
+      allow update, delete: if isAdmin();
+    }
+
+    match /checklists/{checklistId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    match /suppliers/{supplierId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated();
+      allow delete: if isAdmin();
+    }
+
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+    }
+  }
+}

@@ -1,0 +1,181 @@
+{
+  "entities": {
+    "Ingredient": {
+      "title": "Ingredient",
+      "description": "Raw materials used in food production",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the ingredient" },
+        "unit": { "type": "string", "description": "Unit of measurement (kg, L, etc.)" },
+        "currentStock": { "type": "number", "description": "Current quantity in stock" },
+        "minStock": { "type": "number", "description": "Minimum stock level before alert" },
+        "unitPrice": { "type": "number", "description": "Price per unit" },
+        "leadTime": { "type": "number", "description": "Lead time in days for reordering" }
+      },
+      "required": ["name", "unit", "currentStock", "minStock"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Finished products or sauces with recipes",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the product" },
+        "description": { "type": "string", "description": "Description of the product" },
+        "recipe": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ingredientId": { "type": "string" },
+              "quantity": { "type": "number" }
+            }
+          },
+          "description": "List of ingredients and their quantities per batch"
+        },
+        "prepTime": { "type": "number", "description": "Preparation time in minutes" },
+        "laborRate": { "type": "number", "description": "Labor rate per hour" },
+        "expectedYield": { "type": "number", "description": "Expected units per batch" }
+      },
+      "required": ["name", "recipe"]
+    },
+    "ProductionLog": {
+      "title": "ProductionLog",
+      "description": "Records of when a product was made",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "quantity": { "type": "number", "description": "Number of batches made" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "lotNumber": { "type": "string" },
+        "actualYield": { "type": "number" },
+        "laborCost": { "type": "number" },
+        "notes": { "type": "string" }
+      },
+      "required": ["productId", "quantity", "timestamp"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Purchase orders for raw materials",
+      "type": "object",
+      "properties": {
+        "ingredientId": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "quantity": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "received"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "totalCost": { "type": "number" }
+      },
+      "required": ["ingredientId", "quantity", "status", "timestamp"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app alerts for critical events",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["low_stock", "expiry", "temp_alert", "order_update"] },
+        "message": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "read": { "type": "boolean" },
+        "severity": { "type": "string", "enum": ["low", "medium", "high"] },
+        "relatedId": { "type": "string" }
+      },
+      "required": ["type", "message", "timestamp", "read", "severity"]
+    },
+    "WasteLog": {
+      "title": "WasteLog",
+      "description": "Records of ingredient spoilage or waste",
+      "type": "object",
+      "properties": {
+        "ingredientId": { "type": "string" },
+        "quantity": { "type": "number" },
+        "reason": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ingredientId", "quantity", "reason", "timestamp"]
+    },
+    "TemperatureLog": {
+      "title": "TemperatureLog",
+      "description": "Daily equipment temperature checks",
+      "type": "object",
+      "properties": {
+        "equipmentName": { "type": "string" },
+        "temperature": { "type": "number" },
+        "unit": { "type": "string", "enum": ["C", "F"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["equipmentName", "temperature", "unit", "timestamp"]
+    },
+    "Checklist": {
+      "title": "Checklist",
+      "description": "Operational checklists (HACCP, Opening/Closing)",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "task": { "type": "string" },
+              "completed": { "type": "boolean" },
+              "completedBy": { "type": "string" }
+            }
+          }
+        },
+        "date": { "type": "string", "format": "date" }
+      },
+      "required": ["title", "items", "date"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Raw material vendors",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" }
+      },
+      "required": ["name"]
+    }
+  },
+  "firestore": {
+    "/ingredients/{ingredientId}": {
+      "schema": "Ingredient",
+      "description": "Collection of raw ingredients"
+    },
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Collection of products/recipes"
+    },
+    "/production_logs/{logId}": {
+      "schema": "ProductionLog",
+      "description": "History of production"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "History of ingredient orders"
+    },
+    "/waste_logs/{wasteId}": {
+      "schema": "WasteLog",
+      "description": "Records of wasted ingredients"
+    },
+    "/temperature_logs/{tempId}": {
+      "schema": "TemperatureLog",
+      "description": "Equipment temperature history"
+    },
+    "/checklists/{checklistId}": {
+      "schema": "Checklist",
+      "description": "Daily operational checklists"
+    },
+    "/suppliers/{supplierId}": {
+      "schema": "Supplier",
+      "description": "Vendor directory"
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "In-app alerts"
+    }
+  }
+}

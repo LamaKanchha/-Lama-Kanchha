@@ -1,0 +1,5 @@
+{
+  "name": "KitchenFlow Inventory",
+  "description": "Professional Kitchen ERP with FIFO inventory, sub-recipe costing, HACCP compliance tracking, and financial analytics.",
+  "requestFramePermissions": ["camera", "microphone"]
+}
